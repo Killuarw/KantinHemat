@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KantinHemat - Prototipe Interaktif Web-Mobile</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .tab-transition {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .animate-badge {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start py-4 px-3 sm:py-6">
+
+    <!-- Header & Mode Switcher -->
+    <div class="w-full max-w-md mb-4 bg-white rounded-2xl shadow-md p-3 border border-slate-200">
+        <div class="flex items-center justify-between mb-2.5 px-1">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg overflow-hidden shadow-xs shrink-0 bg-emerald-700 flex items-center justify-center">
+                    <img src="Gambar/LogoKantinHemat.jpg" alt="Logo KantinHemat" class="w-full h-full object-cover scale-[1.3]">
+                </div>
+                <div>
+                    <span class="font-extrabold text-slate-800 text-sm tracking-tight">KantinHemat</span>
+                </div>
+            </div>
+            <span class="text-[11px] text-slate-500 font-medium"><i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>Undip Tembalang</span>
+        </div>
+
+        <!-- Dashboard Switcher -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button id="btn-mode-student" onclick="switchAppMode('student')" class="tab-transition flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm">
+                <i class="fa-solid fa-user-graduate"></i>
+                <span>Dashboard Mahasiswa</span>
+            </button>
+            <button id="btn-mode-merchant" onclick="switchAppMode('merchant')" class="tab-transition flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 relative">
+                <i class="fa-solid fa-store"></i>
+                <span>Dashboard Mitra Kantin</span>
+                <span id="merchant-notif-dot" class="hidden absolute top-1.5 right-2 w-2.5 h-2.5 bg-amber-500 rounded-full border-2 border-white"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-sm pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+        <div id="toast-box" class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-xs font-medium border border-slate-700">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+            <span id="toast-message">Pesan notifikasi</span>
+        </div>
+    </div>
+
+    <!-- Mobile Phone Frame Container -->
+    <div class="w-full max-w-[400px] h-[750px] bg-white rounded-[36px] shadow-2xl border-[8px] border-slate-800 overflow-hidden flex flex-col relative">
+        
+        <!-- Mobile Top Status Bar -->
+        <div class="bg-emerald-700 text-white px-6 pt-2.5 pb-1.5 flex justify-between items-center text-[11px] font-semibold select-none shrink-0">
+            <span id="clock-display">16:00 WIB</span>
+            <div class="w-20 h-4 bg-slate-900 rounded-full"></div>
+            <div class="flex items-center gap-1.5">
+                <i class="fa-solid fa-wifi"></i>
+                <i class="fa-solid fa-battery-three-quarters"></i>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: APLIKASI MAHASISWA                                -->
+        <!-- ========================================================= -->
+        <div id="view-student" class="relative flex-1 flex flex-col overflow-hidden bg-slate-50">
+            
+            <!-- Sub-view 1A: Beranda Mahasiswa (Daftar Mitra Kantin) -->
+            <div id="student-home" class="flex-1 flex flex-col overflow-hidden">
+                <!-- App Header -->
+                <div class="bg-gradient-to-br from-emerald-700 to-emerald-600 text-white px-4 pt-3 pb-4 rounded-b-3xl shadow-md shrink-0">
+                    <div class="flex justify-between items-start mb-2.5">
+                        <div>
+                            <p class="text-[11px] text-emerald-100 font-medium">Halo, Nyoman Ayu Carmenita</p>
+                            <h1 class="text-base font-extrabold tracking-tight">Makan Hemat Tanpa Antre</h1>
+                        </div>
+                        <button onclick="openStudentOrdersModal()" class="relative bg-white/15 hover:bg-white/25 p-2 rounded-xl transition">
+                            <i class="fa-solid fa-receipt text-sm"></i>
+                            <span id="active-order-badge" class="hidden absolute -top-1 -right-1 bg-amber-400 text-slate-900 text-[10px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center">1</span>
+                        </button>
+                    </div>
+
+                    <!-- Search Bar Mitra / Lauk -->
+                    <div class="relative mb-2.5">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="student-search-input" oninput="handleStudentSearch(this.value)" placeholder="Cari nama warung atau lauk (cth: Geprek, Soto)..." class="w-full bg-white text-slate-800 text-xs rounded-xl pl-8 pr-3 py-2 focus:outline-none shadow-xs placeholder:text-slate-400">
+                    </div>
+
+                    <!-- Active Order Live Banner -->
+                    <div id="live-order-banner" onclick="openStudentOrdersModal()" class="hidden mb-2.5 bg-white text-slate-800 p-2.5 rounded-xl shadow-sm cursor-pointer border-l-4 border-amber-500 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div id="live-banner-icon-bg" class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                                <i id="live-banner-icon" class="fa-solid fa-fire-burner text-sm"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span id="live-banner-status" class="text-[11px] font-extrabold text-amber-600 uppercase">Menunggu Konfirmasi</span>
+                                    <span class="text-[10px] text-slate-400">•</span>
+                                    <span id="live-banner-slot" class="text-[10px] font-semibold text-slate-600">12:00 - 12:30</span>
+                                </div>
+                                <p id="live-banner-desc" class="text-[11px] text-slate-500 truncate max-w-[200px]">Nasi Ayam Geprek Sambal Matah...</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i>
+                    </div>
+
+                    <!-- Two Main Tabs: Pre-Order vs Flash Sale -->
+                    <div class="grid grid-cols-2 gap-2 bg-emerald-800/50 p-1 rounded-xl">
+                        <button id="tab-preorder" onclick="switchStudentTab('preorder')" class="tab-transition py-2 px-2 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm flex items-center justify-center gap-1.5">
+                            <span>Pre-Order</span>
+                        </button>
+                        <button id="tab-flashsale" onclick="switchStudentTab('flashsale')" class="tab-transition py-2 px-2 rounded-lg text-xs font-bold text-emerald-100 hover:text-white flex items-center justify-center gap-1.5">
+                            <span>Flash Sale</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Location Filter Bar -->
+                <div class="px-4 pt-3 pb-2 shrink-0">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-map-pin text-emerald-600 mr-1"></i>Filter Lokasi Kantin Terdekat</span>
+                        <span id="menu-count-label" class="text-[10px] text-slate-400 font-medium">5 mitra kantin tersedia</span>
+                    </div>
+                    <div id="location-filters" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <!-- Flash Sale Info Banner -->
+                <div id="flashsale-info-banner" class="hidden mx-4 mb-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white p-3 rounded-xl shadow-sm shrink-0">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="bg-white text-orange-600 text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase">Surplus Food</span>
+                                <span class="text-xs font-bold">16.00 - 17.00 WIB</span>
+                            </div>
+                            <p class="text-[11px] text-amber-50 mt-0.5">Selamatkan makanan layak konsumsi, hemat hingga 50%!</p>
+                        </div>
+                        <i class="fa-solid fa-seedling text-2xl text-amber-200 opacity-80"></i>
+                    </div>
+                </div>
+
+                <!-- Daftar Mitra Kantin (Scrollable) -->
+                <div id="student-menu-list" class="flex-1 overflow-y-auto no-scrollbar px-4 pb-32 space-y-3">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Sub-view 1D: HALAMAN DETAIL MITRA KANTIN (Daftar Lauk Gerai) -->
+            <div id="student-merchant-detail" class="hidden flex-1 flex flex-col overflow-hidden bg-slate-50">
+                <!-- Header Info Gerai -->
+                <div class="bg-white px-4 pt-3 pb-3 border-b border-slate-200 shrink-0 shadow-2xs">
+                    <div class="flex items-center gap-2.5 mb-2.5">
+                        <button onclick="closeMerchantDetail()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 shrink-0">
+                            <i class="fa-solid fa-arrow-left text-xs"></i>
+                        </button>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-circle-check text-emerald-600 text-xs shrink-0"></i>
+                                <h2 id="detail-merchant-name" class="text-sm font-extrabold text-slate-800 truncate">Warung Bu Siti</h2>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                                <span class="text-amber-500 font-bold"><i class="fa-solid fa-star"></i> <span id="detail-merchant-rating">4.9</span></span>
+                                <span>•</span>
+                                <span id="detail-merchant-location" class="font-medium text-slate-600">Kantin FSM</span>
+                                <span>•</span>
+                                <span id="detail-merchant-distance" class="text-emerald-600 font-semibold">120 m</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mode Switcher di Dalam Gerai (Pre-Order vs Flash Sale) -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        <button id="detail-tab-preorder" onclick="switchDetailTab('preorder')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-white text-emerald-700 shadow-2xs transition">
+                            Menu Pre-Order
+                        </button>
+                        <button id="detail-tab-flashsale" onclick="switchDetailTab('flashsale')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1">
+                            <span>Menu Flash Sale</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Daftar Lauk / Menu di Dalam Mitra Kantin -->
+                <div id="merchant-detail-menu-list" class="flex-1 overflow-y-auto no-scrollbar p-4 pb-32 space-y-3">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Floating Checkout Cart Bar -->
+            <div id="floating-cart-bar" class="hidden absolute bottom-16 left-4 right-4 bg-emerald-700 hover:bg-emerald-800 text-white p-3 rounded-2xl shadow-xl cursor-pointer transition transform active:scale-95 flex items-center justify-between z-20" onclick="openCheckout()">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-900/60 w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-sm" id="cart-total-qty">1</div>
+                    <div>
+                        <p class="text-xs font-bold">Lanjut ke Checkout</p>
+                        <p class="text-[10px] text-emerald-200" id="cart-merchant-name"></p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm font-extrabold" id="cart-total-price"></p>
+                    <p class="text-[10px] text-emerald-200">Bayar QRIS <i class="fa-solid fa-arrow-right ml-0.5"></i></p>
+                </div>
+            </div>
+
+            <!-- Sub-view 1B: HALAMAN PROFIL MAHASISWA -->
+            <div id="student-profile-view" class="hidden flex-1 overflow-y-auto no-scrollbar pb-24 px-4 pt-4 bg-slate-50">
+                
+                <!-- Header Kartu Profil -->
+                <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-4 text-white shadow-md">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-full bg-white/20 border-2 border-white flex items-center justify-center text-xl font-bold shrink-0">
+                            NC
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h2 class="text-base font-bold leading-tight truncate">Nyoman Ayu Carmenita</h2>
+                            <p class="text-[11px] text-emerald-100 mt-0.5">NIM: 24060127140139</p>
+                            <span class="inline-block mt-1.5 bg-white/20 text-[10px] px-2.5 py-0.5 rounded-full font-medium">
+                                S1 Informatika • FSM Undip
+                            </span>
+                        </div>
+                        <button onclick="showToast('Mode edit profil dibuka', 'info')" class="p-2 bg-white/15 hover:bg-white/25 rounded-xl text-xs shrink-0">
+                            Edit
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kartu Kontrol Subscription (KantinHemat Plus) -->
+                <div id="subscription-card" class="mt-3.5 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 transition-all">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-xl shrink-0">🎟️</span>
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-xs font-extrabold text-amber-900">KantinHemat Plus</p>
+                                    <span id="subscription-status-badge" class="text-[9px] font-extrabold bg-emerald-600 text-white px-1.5 py-0.5 rounded">AKTIF</span>
+                                </div>
+                                <p id="subscription-desc" class="text-[10px] text-amber-800 mt-0.5">Gratis Biaya Layanan 0% (Hemat 5% tiap order)</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="toggle-subscription" class="sr-only peer" checked onchange="toggleSubscription(this.checked)">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-amber-200/70 flex items-center justify-between text-[10px] text-amber-900/80">
+                        <span>Paket Langganan: <strong>Rp10.000/bulan</strong></span>
+                    </div>
+                </div>
+
+                <!-- Menu Pengaturan Akun -->
+                <div class="mt-3.5 bg-white rounded-2xl shadow-xs border border-slate-100 divide-y divide-slate-100">
+                    <div class="p-3.5 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm">🔔</span>
+                            <div>
+                                <p class="text-xs font-bold text-slate-800">Notifikasi Flash Sale</p>
+                                <p class="text-[10px] text-slate-500">Pengingat otomatis pukul 16.00 WIB</p>
+                            </div>
+                        </div>
+                        <input type="checkbox" checked class="accent-emerald-600 w-4 h-4">
+                    </div>
+                </div>
+
+                <!-- Riwayat Transaksi Singkat -->
+                <div class="mt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-bold text-slate-800">Riwayat Pesanan Terakhir</h3>
+                        <button onclick="openStudentOrdersModal()" class="text-[11px] text-emerald-600 font-semibold">Lihat Aktif</button>
+                    </div>
+
+                    <!-- Kontainer Dinamis -->
+                    <div id="profile-history-list" class="space-y-2"></div>
+                </div>
+
+                <!-- Tombol Keluar -->
+                <button onclick="showToast('Simulasi keluar akun', 'info')" class="mt-4 w-full py-2.5 rounded-xl border border-red-200 text-red-600 font-bold text-xs bg-white hover:bg-red-50 transition">
+                    Keluar dari Akun
+                </button>
+            </div>
+
+            <!-- Sub-view 1C: Halaman Checkout Mahasiswa -->
+            <div id="student-checkout" class="hidden flex-1 flex flex-col overflow-hidden bg-slate-50 z-30">
+                <!-- Checkout Header -->
+                <div class="bg-white px-4 py-3 border-b border-slate-200 flex items-center gap-3 shrink-0">
+                    <button onclick="closeCheckout()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700">
+                        <i class="fa-solid fa-arrow-left text-xs"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-sm font-extrabold text-slate-800">Konfirmasi & Checkout</h2>
+                    </div>
+                </div>
+
+                <!-- Checkout Scrollable Content -->
+                <div class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4">
+                    <!-- Daftar Menu Dipilih -->
+                    <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
+                        <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-100">
+                            <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-utensils text-emerald-600 mr-1.5"></i>Pesanan Anda</span>
+                            <span id="checkout-type-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Pre-Order</span>
+                        </div>
+                        <div id="checkout-items-list" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Catatan Porsi / Request Khusus -->
+                    <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                            <i class="fa-regular fa-note-sticky text-emerald-600 mr-1.5"></i>Catatan Porsi/Request Khusus
+                        </label>
+                        <input type="text" id="checkout-notes" placeholder="Contoh: Nasi setengah, sambal dipisah, tidak pedas..." class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 text-slate-700">
+                        <div class="flex flex-wrap gap-1.5 mt-2">
+                            <button type="button" onclick="appendNote('Nasi setengah')" class="text-[10px] bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 px-2 py-1 rounded-lg font-medium transition">+ Nasi setengah</button>
+                            <button type="button" onclick="appendNote('Sambal dipisah')" class="text-[10px] bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 px-2 py-1 rounded-lg font-medium transition">+ Sambal dipisah</button>
+                            <button type="button" onclick="appendNote('Tidak pedas')" class="text-[10px] bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 px-2 py-1 rounded-lg font-medium transition">+ Tidak pedas</button>
+                        </div>
+                    </div>
+
+                    <!-- Pemilihan Jam Pengambilan -->
+                    <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100">
+                        <label class="block text-xs font-bold text-slate-700 mb-2">
+                            <i class="fa-regular fa-clock text-emerald-600 mr-1.5"></i>Pilih Jam Pengambilan
+                        </label>
+                        <div id="timeslot-options" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+
+                    <!-- Rincian Biaya Dinamis -->
+                    <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 space-y-2 text-xs">
+                        <div class="flex items-center justify-between mb-1">
+                            <h3 class="font-bold text-slate-700">Rincian Pembayaran</h3>
+                            <span id="checkout-member-pill" class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                                <i class="fa-solid fa-crown mr-1"></i>KantinHemat Plus
+                            </span>
+                        </div>
+                        <div class="flex justify-between text-slate-500">
+                            <span>Subtotal Makanan</span>
+                            <span id="summary-subtotal" class="font-semibold text-slate-700">Rp14.000</span>
+                        </div>
+                        <div class="flex justify-between items-center text-slate-500 gap-2">
+                            <span>Biaya Layanan Aplikasi (5%)</span>
+                            <div id="summary-service-fee" class="text-right">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </div>
+                        <div class="border-t border-dashed border-slate-200 pt-2 flex justify-between items-center">
+                            <span class="font-bold text-slate-800">Total Bayar (QRIS)</span>
+                            <span id="summary-total" class="text-base font-extrabold text-emerald-700">Rp14.000</span>
+                        </div>
+                    </div>
+
+                    <!-- Kode Pembayaran QRIS Otomatis -->
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-emerald-200 text-center">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold text-slate-800 tracking-wide">QRIS OTOMATIS</span>
+                            <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
+                                <i class="fa-solid fa-hourglass-half mr-1"></i><span id="qris-timer">04:59</span>
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mb-3">Scan kode QRIS di bawah menggunakan m-Banking atau e-Wallet</p>
+                        <div class="w-36 h-36 mx-auto bg-white p-2.5 rounded-xl border-2 border-slate-800 shadow-inner flex items-center justify-center relative">
+                            <svg viewBox="0 0 100 100" class="w-full h-full fill-slate-900">
+                                <path d="M5,5 h25 v25 h-25 z M10,10 v15 h15 v-15 z M14,14 h7 v7 h-7 z"/>
+                                <path d="M70,5 h25 v25 h-25 z M75,10 v15 h15 v-15 z M79,14 h7 v7 h-7 z"/>
+                                <path d="M5,70 h25 v25 h-25 z M10,75 v15 h15 v-15 z M14,79 h7 v7 h-7 z"/>
+                                <rect x="35" y="5" width="5" height="5"/><rect x="45" y="5" width="10" height="5"/><rect x="60" y="10" width="5" height="10"/>
+                                <rect x="35" y="15" width="10" height="5"/><rect x="50" y="20" width="5" height="10"/><rect x="35" y="25" width="5" height="5"/>
+                                <rect x="5" y="35" width="10" height="5"/><rect x="20" y="35" width="5" height="10"/><rect x="10" y="45" width="5" height="10"/>
+                                <rect x="35" y="35" width="10" height="10"/><rect x="55" y="35" width="10" height="5"/><rect x="75" y="35" width="15" height="5"/>
+                                <rect x="35" y="50" width="5" height="15"/><rect x="60" y="50" width="10" height="10"/><rect x="80" y="45" width="10" height="10"/>
+                                <rect x="5" y="60" width="15" height="5"/><rect x="25" y="55" width="5" height="10"/><rect x="45" y="60" width="10" height="5"/>
+                                <rect x="70" y="65" width="5" height="10"/><rect x="85" y="65" width="10" height="5"/><rect x="35" y="75" width="10" height="5"/>
+                                <rect x="50" y="70" width="5" height="15"/><rect x="60" y="80" width="15" height="5"/><rect x="80" y="80" width="15" height="15"/>
+                                <rect x="35" y="90" width="10" height="5"/><rect x="55" y="90" width="10" height="5"/>
+                            </svg>
+                            <div class="absolute bg-white px-1.5 py-0.5 rounded text-[9px] font-extrabold text-emerald-700 border border-emerald-600">QRIS</div>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-2 font-mono">NMID: ID1020260088991 • KantinHemat</p>
+                    </div>
+                </div>
+
+                <!-- Confirm Payment CTA -->
+                <div class="p-4 bg-white border-t border-slate-200 shrink-0">
+                    <button onclick="confirmQRISPayment()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs py-3.5 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>Simulasi Konfirmasi Pembayaran QRIS</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- BOTTOM NAVIGATION BAR -->
+            <nav id="student-bottom-nav" class="absolute bottom-0 left-0 right-0 w-full bg-white border-t border-slate-200 flex justify-around py-2 z-20">
+                <button onclick="switchStudentPage('home')" id="nav-home" class="flex flex-col items-center text-emerald-600 font-bold text-[11px] gap-1 transition-colors">
+                    <i class="fa-solid fa-house text-base"></i>
+                    <span>Beranda</span>
+                </button>
+                <button onclick="switchStudentPage('profile')" id="nav-profile" class="flex flex-col items-center text-slate-400 hover:text-emerald-600 font-medium text-[11px] gap-1 transition-colors">
+                    <i class="fa-solid fa-user text-base"></i>
+                    <span>Profil Saya</span>
+                </button>
+            </nav>
+
+            <!-- Modal Riwayat & Status Pesanan Mahasiswa -->
+            <div id="student-orders-modal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-40 flex flex-col justify-end">
+                <div class="bg-white rounded-t-3xl h-[82%] flex flex-col overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-800">Status Pesanan Saya</h3>
+                            <p class="text-[11px] text-slate-500">Notifikasi real-time saat pesanan siap diambil</p>
+                        </div>
+                        <button onclick="closeStudentOrdersModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                    <div id="student-orders-list" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: DASHBOARD MITRA KANTIN KAMPUS                     -->
+        <!-- ========================================================= -->
+        <div id="view-merchant" class="hidden flex-1 flex flex-col overflow-hidden bg-slate-50">
+            
+            <!-- Merchant Header dengan Dropdown Pemilih Akun Gerai -->
+            <div class="bg-slate-800 text-white px-4 pt-3 pb-4 rounded-b-3xl shadow-md shrink-0">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2 min-w-0 flex-1">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                            <i class="fa-solid fa-store"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <div class="relative flex-1 min-w-0">
+                                    <select id="merchant-account-select" onchange="switchActiveMerchant(this.value)" class="w-full appearance-none bg-slate-700/80 hover:bg-slate-700 text-white text-xs font-extrabold rounded-lg pl-2.5 pr-6 py-1 border border-slate-600 focus:outline-none focus:border-emerald-400 cursor-pointer truncate">
+                                        <!-- Rendered via JS -->
+                                    </select>
+                                    <i class="fa-solid fa-chevron-down text-[9px] text-emerald-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                </div>
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                            </div>
+                            <p class="text-[10px] text-slate-300 mt-0.5 pl-0.5">Mitra Terverifikasi</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-[10px] text-slate-400">Omzet Hari Ini</p>
+                        <p id="merchant-revenue" class="text-xs font-extrabold text-emerald-400">Rp425.000</p>
+                    </div>
+                </div>
+
+                <!-- Merchant Sub-Tabs -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-900/60 p-1 rounded-xl">
+                    <button id="mtab-orders" onclick="switchMerchantTab('orders')" class="tab-transition py-2 px-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm flex items-center justify-center gap-1.5">
+                        <span>Pesanan Masuk</span>
+                        <span id="merchant-order-count" class="bg-white text-emerald-800 text-[10px] font-extrabold px-1.5 rounded-full">1</span>
+                    </button>
+                    <button id="mtab-flashsale" onclick="switchMerchantTab('flashsale')" class="tab-transition py-2 px-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center justify-center gap-1.5">
+                        <span>Menu Flash Sale</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Merchant Tab 1: Daftar Pesanan Masuk -->
+            <div id="merchant-orders-panel" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3">
+                
+                <!-- KARTU PREDIKSI MENU TERLARIS (DEMAND FORECASTING) -->
+                <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white p-3.5 rounded-2xl shadow-sm border border-slate-700">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-chart-line"></i>
+                            </span>
+                            <span class="text-xs font-extrabold tracking-tight">Prediksi Permintaan Besok</span>
+                        </div>
+                        <span class="text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">AI Insight</span>
+                    </div>
+                    
+                    <div id="merchant-forecast-list" class="space-y-2 mt-2.5">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <span class="text-xs font-bold text-slate-700">Antrean Pesanan Pre-Order & Flash Sale</span>
+                    <span class="text-[10px] text-slate-400">Auto-sync QRIS</span>
+                </div>
+                <div id="merchant-orders-list" class="space-y-3 pb-6"></div>
+            </div>
+
+            <!-- Merchant Tab 2: Kontrol Surplus Food Flash Sale -->
+            <div id="merchant-flashsale-panel" class="hidden flex-1 overflow-y-auto no-scrollbar p-4 space-y-4">
+                
+                <!-- Master Toggle Card -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-amber-200">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded uppercase">16.00 - 17.00 WIB</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-slate-800">Surplus Food Flash Sale</h3>
+                            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Aktifkan di sore hari untuk menjual sisa makanan layak konsumsi dengan harga diskon agar tidak terbuang.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+                            <input type="checkbox" id="toggle-flashsale-master" class="sr-only peer" checked onchange="toggleFlashSaleMode(this.checked)">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                        </label>
+                    </div>
+                    <div id="flashsale-status-pill" class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                        <span class="text-slate-500">Status di Aplikasi Mahasiswa:</span>
+                        <span class="font-bold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>AKTIF & TAYANG</span>
+                    </div>
+                </div>
+
+                <!-- Form Tambah Stok Sisa Makanan Layak Konsumsi -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <h4 class="text-xs font-extrabold text-slate-800"><i class="fa-solid fa-plus-circle text-amber-500 mr-1.5"></i>Input Stok Surplus Makanan Baru</h4>
+                    
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Menu Sisa Layak Konsumsi</label>
+                        <input type="text" id="fs-input-name" placeholder="Contoh: Paket Nasi Ayam Geprek / Soto Ayam" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Harga Normal (Rp)</label>
+                            <input type="number" id="fs-input-price" placeholder="Isi Nominal" step="500" oninput="calculateDiscountPreview()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Harga Diskon (Rp)</label>
+                            <input type="number" id="fs-input-discount-price" placeholder="Isi Nominal" step="500" oninput="calculateDiscountPreview()" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+
+                    <!-- Preview Perhitungan Persentase Diskon Otomatis -->
+                    <div id="discount-preview-box" class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-[11px]">
+                        <span class="text-slate-600 font-medium">Potongan Diskon Otomatis:</span>
+                        <span id="discount-preview-badge" class="font-extrabold text-orange-600"></span>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jumlah Porsi Tersisa</label>
+                        <input type="number" id="fs-input-stock" placeholder="Contoh: 5" min="1" max="30" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <button onclick="addSurplusMenu()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-2.5 rounded-xl shadow transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span>Tayangkan ke Tab Flash Sale Mahasiswa</span>
+                    </button>
+                </div>
+
+                <!-- Daftar Item Flash Sale Aktif Mitra -->
+                <div class="space-y-2 pb-6">
+                    <span class="text-xs font-bold text-slate-700">Etalase Flash Sale Gerai Anda Saat Ini</span>
+                    <div id="merchant-flashsale-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        let state = {
+            appMode: 'student',
+            studentPage: 'home', // 'home' | 'profile'
+            studentTab: 'preorder',
+            merchantTab: 'orders',
+            selectedLocation: 'Semua Kantin',
+            searchQuery: '',
+            activeMerchantName: null,
+            detailTab: 'preorder',
+            currentMerchantAccount: 'Warung Bu Siti (Kantin FSM)',
+            selectedTimeSlot: '12.00 - 12.30 WIB',
+            isSubscribed: true, // Status Subscription KantinHemat Plus (true = Gratis Biaya Layanan, false = 5%)
+            
+            locations: ['Semua Kantin', 'Kantin FSM', 'Kantin FKM', 'Kantin FEB', 'Kantin FK'],
+
+            merchants: [
+                { 
+                    name: 'Warung Bu Siti (Kantin FSM)', 
+                    location: 'Kantin FSM', 
+                    distance: '120 m', 
+                    prepTime: '10-20 mnt', 
+                    rating: '4.9', 
+                    reviews: '320+', 
+                    image: 'Gambar/WarungBuSiti.jpeg', 
+                    badge: 'Mitra Terlaris',
+                    revenue: 425000,
+                    flashSaleActive: true,
+                    forecasts: [
+                        { menu: 'Nasi Ayam Geprek Sambal Matah', peak: '12.00 - 12.30 (+22%)', prep: 'Siapkan 35 porsi' },
+                        { menu: 'Nasi Pecel Madiun + Mendoan', peak: '11.30 - 12.00 (+15%)', prep: 'Siapkan 25 porsi' }
+                    ]
+                },
+                { 
+                    name: 'Soto Pak Kumis (Kantin FKM)', 
+                    location: 'Kantin FKM', 
+                    distance: '300 m', 
+                    prepTime: '10-15 mnt', 
+                    rating: '4.8', 
+                    reviews: '215+', 
+                    image: 'Gambar/SotoPakKumis.jpeg', 
+                    badge: 'Cepat Saji',
+                    revenue: 310000,
+                    flashSaleActive: true,
+                    forecasts: [
+                        { menu: 'Nasi Soto Ayam Kudus Komplit', peak: '12.00 - 13.00 (+18%)', prep: 'Siapkan 30 porsi' }
+                    ]
+                },
+                { 
+                    name: 'Dapur Mahasiswa (Kantin FEB)', 
+                    location: 'Kantin FEB', 
+                    distance: '250 m', 
+                    prepTime: '15-20 mnt', 
+                    rating: '4.9', 
+                    reviews: '410+', 
+                    image: 'Gambar/DapurMahasiswa.jpeg', 
+                    badge: 'Favorit FEB',
+                    revenue: 540000,
+                    flashSaleActive: true,
+                    forecasts: [
+                        { menu: 'Rice Bowl Chicken Teriyaki + Telur', peak: '12.00 - 12.30 (+25%)', prep: 'Siapkan 40 porsi' }
+                    ]
+                },
+                { 
+                    name: 'Pojok Sehat FEB (Kantin FEB)', 
+                    location: 'Kantin FEB', 
+                    distance: '250 m', 
+                    prepTime: '10 mnt', 
+                    rating: '4.7', 
+                    reviews: '140+', 
+                    image: 'Gambar/PojokSehatFEB.webp', 
+                    badge: 'Menu Sehat',
+                    revenue: 215000,
+                    flashSaleActive: true,
+                    forecasts: [
+                        { menu: 'Salad Sayur & Dada Ayam Panggang', peak: '11.30 - 12.30 (+14%)', prep: 'Siapkan 20 porsi' }
+                    ]
+                },
+                { 
+                    name: 'Mie Ayam Mas Joko (Kantin FK)', 
+                    location: 'Kantin FK', 
+                    distance: '450 m', 
+                    prepTime: '5-15 mnt', 
+                    rating: '4.8', 
+                    reviews: '280+', 
+                    image: 'Gambar/MieAyamMasJoko.jpeg', 
+                    badge: 'Porsi Jumbo',
+                    revenue: 380000,
+                    flashSaleActive: true,
+                    forecasts: [
+                        { menu: 'Mie Ayam Bakso Pangsit', peak: '12.00 - 13.00 (+20%)', prep: 'Siapkan 35 porsi' }
+                    ]
+                }
+            ],
+
+            preorderMenus: [
+                { id: 'po-1', name: 'Nasi Ayam Geprek Sambal Matah', merchant: 'Warung Bu Siti (Kantin FSM)', location: 'Kantin FSM', distance: '120 m', prepTime: 'Estimasi 15-20 menit', price: 14000, stock: 18, image: 'Gambar/WarungBuSiti.jpeg', tag: '' },
+                { id: 'po-2', name: 'Nasi Soto Ayam Kudus Komplit', merchant: 'Soto Pak Kumis (Kantin FKM)', location: 'Kantin FKM', distance: '300 m', prepTime: 'Estimasi 10-15 menit', price: 12000, stock: 22, image: 'Gambar/SotoPakKumis.jpeg', tag: '' },
+                { id: 'po-3', name: 'Rice Bowl Chicken Teriyaki + Telur', merchant: 'Dapur Mahasiswa (Kantin FEB)', location: 'Kantin FEB', distance: '250 m', prepTime: 'Estimasi 15-20 menit', price: 16000, stock: 12, image: 'Gambar/DapurMahasiswa.jpeg', tag: '' },
+                { id: 'po-4', name: 'Nasi Pecel Madiun + Tempe Mendoan', merchant: 'Warung Bu Siti (Kantin FSM)', location: 'Kantin FSM', distance: '120 m', prepTime: 'Estimasi 10 menit', price: 11000, stock: 15, image: 'Gambar/NasiPecelMadiun.jpeg', tag: '' },
+                { id: 'po-5', name: 'Mie Ayam Bakso Pangsit', merchant: 'Mie Ayam Mas Joko (Kantin FK)', location: 'Kantin FK', distance: '450 m', prepTime: 'Estimasi 5 menit', price: 13000, stock: 20, image: 'Gambar/MieAyamMasJoko.jpeg', tag: '' },
+                { id: 'po-6', name: 'Salad Sayur & Dada Ayam Panggang', merchant: 'Pojok Sehat FEB (Kantin FEB)', location: 'Kantin FEB', distance: '250 m', prepTime: 'Estimasi 10 menit', price: 15000, stock: 14, image: 'Gambar/PojokSehatFEB.webp', tag: '' }
+            ],
+
+            flashSaleMenus: [
+                { id: 'fs-1', name: 'Paket Nasi Ayam Bakar Madu + Lalapan', merchant: 'Warung Bu Siti (Kantin FSM)', location: 'Kantin FSM', distance: '120 m', prepTime: 'Langsung Ambil', originalPrice: 18000, discountPercent: 50, price: 9000, stock: 4, image: 'Gambar/AyamBakarMadu.webp', safeUntil: '18.00 WIB' },
+                { id: 'fs-2', name: 'Nasi Rames Orek Tempe & Telur Balado', merchant: 'Dapur Mahasiswa (Kantin FEB)', location: 'Kantin FEB', distance: '250 m', prepTime: 'Langsung Ambil', originalPrice: 15000, discountPercent: 40, price: 9000, stock: 6, image: 'Gambar/NasiRames.jpg', safeUntil: '18.00 WIB' },
+                { id: 'fs-3', name: 'Gado-Gado Lontong Spesial', merchant: 'Pojok Sehat FEB (Kantin FEB)', location: 'Kantin FEB', distance: '250 m', prepTime: 'Langsung Ambil', originalPrice: 14000, discountPercent: 50, price: 7000, stock: 3, image: 'Gambar/GadoGado.jpg', safeUntil: '17.45 WIB' }
+            ],
+
+            cart: [],
+
+            orders: [
+                {
+                    id: 'KH-2026-081',
+                    pickupPin: '4829',
+                    studentName: 'Nyoman Ayu Carmenita (Informatika)',
+                    merchant: 'Warung Bu Siti (Kantin FSM)',
+                    location: 'Kantin FSM',
+                    type: 'Pre-Order',
+                    items: [{ name: 'Nasi Ayam Geprek Sambal Matah', qty: 1, price: 14000 }],
+                    notes: 'Nasi setengah, sambal dipisah',
+                    timeSlot: '12.00 - 12.30 WIB',
+                    total: 14000,
+                    status: 'incoming',
+                    timestamp: '11:10 WIB'
+                }
+            ],
+
+            orderHistory: []
+        };
+
+        // ==========================================
+        // LOGIKA SUBSCRIPTION & BIAYA LAYANAN (5%)
+        // ==========================================
+        function calculateServiceFee(subtotal) {
+            const normalFee = Math.round(subtotal * 0.05);
+            const appliedFee = state.isSubscribed ? 0 : normalFee;
+            return { normalFee, appliedFee };
+        }
+
+        function toggleSubscription(isActive) {
+            state.isSubscribed = isActive;
+            updateSubscriptionCardUI();
+
+            if (isActive) {
+                showToast('KantinHemat Plus Aktif! Biaya layanan 0% di setiap transaksi.', 'success');
+            } else {
+                showToast('KantinHemat Plus Nonaktif. Berlaku biaya layanan reguler 5%.', 'info');
+            }
+
+            if (!document.getElementById('student-checkout').classList.contains('hidden')) {
+                renderCheckoutItems();
+            }
+        }
+
+        function updateSubscriptionCardUI() {
+            const card = document.getElementById('subscription-card');
+            const badge = document.getElementById('subscription-status-badge');
+            const desc = document.getElementById('subscription-desc');
+            const toggle = document.getElementById('toggle-subscription');
+            if (!card) return;
+
+            toggle.checked = state.isSubscribed;
+
+            if (state.isSubscribed) {
+                card.className = 'mt-3.5 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 transition-all';
+                badge.textContent = 'AKTIF';
+                badge.className = 'text-[9px] font-extrabold bg-emerald-600 text-white px-1.5 py-0.5 rounded';
+                desc.textContent = 'Gratis Biaya Layanan 0% (Hemat 5% tiap order)';
+                desc.className = 'text-[10px] text-amber-800 mt-0.5';
+            } else {
+                card.className = 'mt-3.5 bg-slate-100 border border-slate-200 rounded-2xl p-3.5 transition-all';
+                badge.textContent = 'NONAKTIF';
+                badge.className = 'text-[9px] font-extrabold bg-slate-500 text-white px-1.5 py-0.5 rounded';
+                desc.textContent = 'Akun Reguler • Dikenakan biaya layanan 5% per transaksi';
+                desc.className = 'text-[10px] text-slate-600 mt-0.5';
+            }
+        }
+
+        // ==========================================
+        // HELPER AKUN MITRA KANTIN AKTIF
+        // ==========================================
+        function getCurrentMerchantObj() {
+            return state.merchants.find(m => m.name === state.currentMerchantAccount) || state.merchants[0];
+        }
+
+        function renderMerchantAccountSelector() {
+            const selectEl = document.getElementById('merchant-account-select');
+            if (!selectEl) return;
+
+            selectEl.innerHTML = state.merchants.map(m => {
+                const pendingCount = state.orders.filter(o => o.merchant === m.name && o.status !== 'completed' && o.status !== 'ready').length;
+                const badgeText = pendingCount > 0 ? ` (${pendingCount} baru)` : '';
+                return `<option value="${m.name}" ${m.name === state.currentMerchantAccount ? 'selected' : ''}>${m.name}${badgeText}</option>`;
+            }).join('');
+        }
+
+        function switchActiveMerchant(merchantName) {
+            state.currentMerchantAccount = merchantName;
+            renderMerchantDashboard();
+            showToast(`Beralih ke akun ${merchantName}`, 'info');
+        }
+
+        // ==========================================
+        // NAVIGASI BERANDA, DETAIL MITRA & PROFIL
+        // ==========================================
+        function switchStudentPage(page) {
+            state.studentPage = page;
+            state.activeMerchantName = null;
+            const homeView = document.getElementById('student-home');
+            const detailView = document.getElementById('student-merchant-detail');
+            const profileView = document.getElementById('student-profile-view');
+            const checkoutView = document.getElementById('student-checkout');
+            const navHome = document.getElementById('nav-home');
+            const navProfile = document.getElementById('nav-profile');
+
+            checkoutView.classList.add('hidden');
+            detailView.classList.add('hidden');
+
+            if (page === 'profile') {
+                homeView.classList.add('hidden');
+                profileView.classList.remove('hidden');
+
+                navProfile.classList.remove('text-slate-400', 'font-medium');
+                navProfile.classList.add('text-emerald-600', 'font-bold');
+                navHome.classList.remove('text-emerald-600', 'font-bold');
+                navHome.classList.add('text-slate-400', 'font-medium');
+                updateSubscriptionCardUI();
+                renderProfileHistory();
+            } else {
+                profileView.classList.add('hidden');
+                homeView.classList.remove('hidden');
+
+                navHome.classList.remove('text-slate-400', 'font-medium');
+                navHome.classList.add('text-emerald-600', 'font-bold');
+                navProfile.classList.remove('text-emerald-600', 'font-bold');
+                navProfile.classList.add('text-slate-400', 'font-medium');
+                renderStudentMenuList();
+            }
+            updateFloatingCart();
+        }
+
+        function formatRupiah(num) {
+            return 'Rp' + num.toLocaleString('id-ID');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = message;
+            if (type === 'success') iconEl.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            else if (type === 'flash') iconEl.className = 'fa-solid fa-bolt text-amber-400 text-base';
+            else iconEl.className = 'fa-solid fa-bell text-sky-400 text-base';
+
+            container.classList.remove('opacity-0', '-translate-y-4');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', '-translate-y-4');
+            }, 3200);
+        }
+
+        function switchAppMode(mode) {
+            state.appMode = mode;
+            const btnStudent = document.getElementById('btn-mode-student');
+            const btnMerchant = document.getElementById('btn-mode-merchant');
+            const viewStudent = document.getElementById('view-student');
+            const viewMerchant = document.getElementById('view-merchant');
+
+            if (mode === 'student') {
+                btnStudent.className = 'tab-transition flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm';
+                btnMerchant.className = 'tab-transition flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 relative';
+                viewStudent.classList.remove('hidden');
+                viewMerchant.classList.add('hidden');
+                renderStudentHome();
+            } else {
+                btnMerchant.className = 'tab-transition flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold bg-slate-800 text-white shadow-sm relative';
+                btnStudent.className = 'tab-transition flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900';
+                viewMerchant.classList.remove('hidden');
+                viewStudent.classList.add('hidden');
+                document.getElementById('merchant-notif-dot').classList.add('hidden');
+                renderMerchantDashboard();
+            }
+        }
+
+        function switchStudentTab(tab) {
+            state.studentTab = tab;
+            const tabPre = document.getElementById('tab-preorder');
+            const tabFlash = document.getElementById('tab-flashsale');
+            const flashBanner = document.getElementById('flashsale-info-banner');
+
+            if (tab === 'preorder') {
+                tabPre.className = 'tab-transition py-2 px-2 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm flex items-center justify-center gap-1.5';
+                tabFlash.className = 'tab-transition py-2 px-2 rounded-lg text-xs font-bold text-emerald-100 hover:text-white flex items-center justify-center gap-1.5';
+                flashBanner.classList.add('hidden');
+            } else {
+                tabFlash.className = 'tab-transition py-2 px-2 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm flex items-center justify-center gap-1.5';
+                tabPre.className = 'tab-transition py-2 px-2 rounded-lg text-xs font-bold text-emerald-100 hover:text-white flex items-center justify-center gap-1.5';
+                flashBanner.classList.remove('hidden');
+            }
+            renderStudentMenuList();
+        }
+
+        function switchMerchantTab(tab) {
+            state.merchantTab = tab;
+            const mtabOrders = document.getElementById('mtab-orders');
+            const mtabFlash = document.getElementById('mtab-flashsale');
+            const panelOrders = document.getElementById('merchant-orders-panel');
+            const panelFlash = document.getElementById('merchant-flashsale-panel');
+
+            if (tab === 'orders') {
+                mtabOrders.className = 'tab-transition py-2 px-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm flex items-center justify-center gap-1.5';
+                mtabFlash.className = 'tab-transition py-2 px-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center justify-center gap-1.5';
+                panelOrders.classList.remove('hidden');
+                panelFlash.classList.add('hidden');
+            } else {
+                mtabFlash.className = 'tab-transition py-2 px-2 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-sm flex items-center justify-center gap-1.5';
+                mtabOrders.className = 'tab-transition py-2 px-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white flex items-center justify-center gap-1.5';
+                panelFlash.classList.remove('hidden');
+                panelOrders.classList.add('hidden');
+            }
+        }
+
+        function renderLocationFilters() {
+            const container = document.getElementById('location-filters');
+            container.innerHTML = state.locations.map(loc => {
+                const isActive = state.selectedLocation === loc;
+                return `
+                    <button onclick="selectLocation('${loc}')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition ${
+                        isActive 
+                        ? 'bg-emerald-600 text-white shadow-xs' 
+                        : 'bg-white text-slate-600 border border-slate-200 hover:border-emerald-400'
+                    }">
+                        ${loc}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectLocation(loc) {
+            state.selectedLocation = loc;
+            renderLocationFilters();
+            renderStudentMenuList();
+        }
+
+        function handleStudentSearch(query) {
+            state.searchQuery = query.trim().toLowerCase();
+            renderStudentMenuList();
+        }
+
+        // ==========================================
+        // TAMPILAN AWAL: DAFTAR MITRA KANTIN + PREVIEW LAUK
+        // ==========================================
+        function renderStudentMenuList() {
+            const container = document.getElementById('student-menu-list');
+            const countLabel = document.getElementById('menu-count-label');
+            const isFlash = state.studentTab === 'flashsale';
+
+            let activeMenus = isFlash ? state.flashSaleMenus : state.preorderMenus;
+            if (isFlash) {
+                activeMenus = activeMenus.filter(item => {
+                    const mObj = state.merchants.find(m => m.name === item.merchant);
+                    return mObj ? mObj.flashSaleActive : true;
+                });
+            }
+
+            let filteredMerchants = state.merchants.filter(merchant => {
+                if (state.selectedLocation !== 'Semua Kantin' && merchant.location !== state.selectedLocation) {
+                    return false;
+                }
+
+                const merchantMenus = activeMenus.filter(m => m.merchant === merchant.name);
+                if (merchantMenus.length === 0) return false;
+
+                if (state.searchQuery) {
+                    const matchMerchant = merchant.name.toLowerCase().includes(state.searchQuery);
+                    const matchDish = merchantMenus.some(m => m.name.toLowerCase().includes(state.searchQuery));
+                    return matchMerchant || matchDish;
+                }
+                return true;
+            });
+
+            countLabel.textContent = `${filteredMerchants.length} mitra kantin tersedia`;
+
+            if (filteredMerchants.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-200 mt-2">
+                        <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                            <i class="fa-solid fa-store-slash"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-800">Mitra Kantin Tidak Ditemukan</h3>
+                        <p class="text-xs text-slate-500 mt-1">Mitra kantin di lokasi ini belum mengaktifkan promo atau stok sudah habis.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredMerchants.map(merchant => {
+                const merchantMenus = activeMenus.filter(m => m.merchant === merchant.name);
+                const previewDishes = merchantMenus.slice(0, 2);
+                const maxDiscount = isFlash ? Math.max(...merchantMenus.map(m => m.discountPercent || 0)) : 0;
+
+                return `
+                    <div onclick="openMerchantDetail('${merchant.name}')" class="bg-white p-3.5 rounded-2xl shadow-xs border ${isFlash ? 'border-amber-200' : 'border-slate-100'} flex gap-3 items-start cursor-pointer transition hover:shadow-md active:scale-[0.99]">
+                        <div class="w-20 h-20 rounded-2xl overflow-hidden ${isFlash ? 'bg-amber-50 border border-amber-200' : 'bg-emerald-50 border border-emerald-100'} shrink-0 relative">
+                            <img src="${merchant.image}" alt="${merchant.name}" class="w-full h-full object-cover">
+                            <span class="absolute top-1 left-1 ${isFlash ? 'bg-orange-600' : 'bg-emerald-700'} text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded shadow-xs">
+                                ${isFlash ? `-${maxDiscount}%` : merchant.badge}
+                            </span>
+                        </div>
+
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-circle-check text-emerald-600 text-[11px] shrink-0"></i>
+                                <h3 class="text-xs font-extrabold text-slate-800 truncate">${merchant.name}</h3>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
+                                <span class="text-amber-500 font-bold"><i class="fa-solid fa-star"></i> ${merchant.rating}</span>
+                                <span>(${merchant.reviews})</span>
+                                <span>•</span>
+                                <span class="text-emerald-600 font-semibold">${merchant.distance}</span>
+                                <span>•</span>
+                                <span>${merchant.prepTime}</span>
+                            </div>
+
+                            <div class="flex flex-wrap gap-1 mt-1.5">
+                                ${isFlash 
+                                    ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded border border-orange-300 bg-orange-50 text-orange-700">Surplus Flash Sale</span>`
+                                    : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded border border-emerald-300 bg-emerald-50 text-emerald-700">Self Pick-Up</span>`
+                                }
+                                <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${merchantMenus.length} Lauk Tersedia</span>
+                            </div>
+
+                            <div class="mt-2 pt-1.5 border-t border-slate-100 space-y-1">
+                                ${previewDishes.map(dish => `
+                                    <div class="flex items-center justify-between text-[10px]">
+                                        <span class="text-slate-600 truncate pr-2">• ${dish.name}</span>
+                                        <span class="font-bold ${isFlash ? 'text-orange-600' : 'text-slate-800'} shrink-0">${formatRupiah(dish.price)}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // HALAMAN DETAIL MITRA KANTIN (DAFTAR LAUK)
+        // ==========================================
+        function openMerchantDetail(merchantName) {
+            state.activeMerchantName = merchantName;
+            state.detailTab = state.studentTab;
+
+            const merchant = state.merchants.find(m => m.name === merchantName);
+            if (!merchant) return;
+
+            document.getElementById('detail-merchant-name').textContent = merchant.name;
+            document.getElementById('detail-merchant-rating').textContent = `${merchant.rating} (${merchant.reviews})`;
+            document.getElementById('detail-merchant-location').textContent = merchant.location;
+            document.getElementById('detail-merchant-distance').textContent = merchant.distance;
+
+            document.getElementById('student-home').classList.add('hidden');
+            document.getElementById('student-merchant-detail').classList.remove('hidden');
+
+            switchDetailTab(state.detailTab);
+        }
+
+        function closeMerchantDetail() {
+            state.activeMerchantName = null;
+            document.getElementById('student-merchant-detail').classList.add('hidden');
+            document.getElementById('student-home').classList.remove('hidden');
+            renderStudentMenuList();
+            updateFloatingCart();
+        }
+
+        function switchDetailTab(tab) {
+            state.detailTab = tab;
+            const btnPre = document.getElementById('detail-tab-preorder');
+            const btnFlash = document.getElementById('detail-tab-flashsale');
+
+            if (tab === 'preorder') {
+                btnPre.className = 'py-1.5 px-2 rounded-lg text-[11px] font-bold bg-white text-emerald-700 shadow-2xs transition';
+                btnFlash.className = 'py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1';
+            } else {
+                btnFlash.className = 'py-1.5 px-2 rounded-lg text-[11px] font-bold bg-amber-500 text-white shadow-2xs transition flex items-center justify-center gap-1';
+                btnPre.className = 'py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800 transition';
+            }
+
+            renderMerchantDetailMenus();
+        }
+
+        function renderMerchantDetailMenus() {
+            const container = document.getElementById('merchant-detail-menu-list');
+            const isFlash = state.detailTab === 'flashsale';
+            const merchantObj = state.merchants.find(m => m.name === state.activeMerchantName);
+
+            let list = isFlash ? state.flashSaleMenus : state.preorderMenus;
+            if (isFlash && merchantObj && !merchantObj.flashSaleActive) {
+                list = [];
+            }
+
+            const items = list.filter(m => m.merchant === state.activeMerchantName);
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 text-center border border-slate-200 mt-4">
+                        <p class="text-xs font-bold text-slate-700">Belum ada menu ${isFlash ? 'Flash Sale' : 'Pre-Order'} aktif di gerai ini</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Cek tab menu lainnya di atas.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map(item => {
+                const cartItem = state.cart.find(c => c.menu.id === item.id);
+                const qtyInCart = cartItem ? cartItem.qty : 0;
+
+                return `
+                    <div class="bg-white p-3.5 rounded-2xl shadow-xs border ${isFlash ? 'border-amber-200' : 'border-slate-100'} flex gap-3 items-center">
+                        <div class="w-16 h-16 rounded-2xl overflow-hidden ${isFlash ? 'bg-amber-50 border border-amber-200' : 'bg-emerald-50 border border-emerald-100'} shrink-0 relative">
+                            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">
+                            ${isFlash ? `<span class="absolute top-1 left-1 bg-orange-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md shadow-xs">-${item.discountPercent}%</span>` : ''}
+                        </div>
+
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-xs font-extrabold text-slate-800 leading-snug">${item.name}</h3>
+                            <div class="flex items-center gap-2 mt-1 text-[10px] text-slate-500">
+                                <span><i class="fa-regular fa-clock text-emerald-600 mr-0.5"></i>${item.prepTime}</span>
+                                <span>•</span>
+                                <span class="${item.stock <= 5 ? 'text-orange-600 font-bold' : ''}">Sisa ${item.stock} porsi</span>
+                            </div>
+
+                            <div class="flex items-center justify-between mt-2">
+                                <div>
+                                    ${isFlash ? `<span class="text-[10px] text-slate-400 line-through block leading-none">${formatRupiah(item.originalPrice)}</span>` : ''}
+                                    <span class="text-sm font-extrabold ${isFlash ? 'text-orange-600' : 'text-emerald-700'}">${formatRupiah(item.price)}</span>
+                                </div>
+
+                                ${qtyInCart === 0 ? `
+                                    <button onclick="addToCart('${item.id}', ${isFlash})" class="${isFlash ? 'bg-amber-500 hover:bg-amber-600' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-xs transition active:scale-95">
+                                        + Pesan
+                                    </button>
+                                ` : `
+                                    <div class="flex items-center gap-2 bg-slate-100 rounded-xl p-1">
+                                        <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg bg-white text-slate-700 font-bold text-xs shadow-2xs">-</button>
+                                        <span class="text-xs font-extrabold text-slate-800 w-4 text-center">${qtyInCart}</span>
+                                        <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold text-xs shadow-2xs">+</button>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateFloatingCart() {
+            const bar = document.getElementById('floating-cart-bar');
+            if (state.cart.length === 0 || state.studentPage === 'profile') {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            const totalQty = state.cart.reduce((sum, item) => sum + item.qty, 0);
+            const subtotal = state.cart.reduce((sum, item) => sum + (item.menu.price * item.qty), 0);
+            const merchantName = state.cart[0].menu.merchant;
+
+            document.getElementById('cart-total-qty').textContent = totalQty;
+            document.getElementById('cart-merchant-name').textContent = `${merchantName}`;
+            document.getElementById('cart-total-price').textContent = formatRupiah(subtotal);
+            bar.classList.remove('hidden');
+        }
+
+        function addToCart(menuId, isFlashSale) {
+            const list = isFlashSale ? state.flashSaleMenus : state.preorderMenus;
+            const menu = list.find(m => m.id === menuId);
+            if (!menu) return;
+
+            if (state.cart.length > 0 && (state.cart[0].isFlashSale !== isFlashSale || state.cart[0].menu.merchant !== menu.merchant)) {
+                state.cart = [];
+            }
+
+            const existing = state.cart.find(c => c.menu.id === menuId);
+            if (existing) {
+                if (existing.qty < menu.stock) existing.qty++;
+            } else {
+                state.cart.push({ menu, qty: 1, isFlashSale });
+            }
+
+            renderStudentMenuList();
+            if (state.activeMerchantName) renderMerchantDetailMenus();
+            updateFloatingCart();
+        }
+
+        function updateCartQty(menuId, delta) {
+            const idx = state.cart.findIndex(c => c.menu.id === menuId);
+            if (idx === -1) return;
+
+            const newQty = state.cart[idx].qty + delta;
+            if (newQty <= 0) {
+                state.cart.splice(idx, 1);
+            } else if (newQty <= state.cart[idx].menu.stock) {
+                state.cart[idx].qty = newQty;
+            }
+
+            renderStudentMenuList();
+            if (state.activeMerchantName) renderMerchantDetailMenus();
+            updateFloatingCart();
+            if (!document.getElementById('student-checkout').classList.contains('hidden')) {
+                if (state.cart.length === 0) closeCheckout();
+                else renderCheckoutItems();
+            }
+        }
+
+        function openCheckout() {
+            if (state.cart.length === 0) return;
+            document.getElementById('student-home').classList.add('hidden');
+            document.getElementById('student-merchant-detail').classList.add('hidden');
+            document.getElementById('student-bottom-nav').classList.add('hidden');
+            document.getElementById('floating-cart-bar').classList.add('hidden');
+            document.getElementById('student-checkout').classList.remove('hidden');
+
+            const isFlash = state.cart[0].isFlashSale;
+            const badge = document.getElementById('checkout-type-badge');
+            if (isFlash) {
+                badge.textContent = 'Surplus Flash Sale';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800';
+                state.selectedTimeSlot = '16.30 - 17.00 WIB';
+            } else {
+                badge.textContent = 'Pre-Order Terjadwal';
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700';
+                state.selectedTimeSlot = '12.00 - 12.30 WIB';
+            }
+
+            renderCheckoutItems();
+            renderTimeSlots(isFlash);
+        }
+
+        function closeCheckout() {
+            document.getElementById('student-checkout').classList.add('hidden');
+            document.getElementById('student-bottom-nav').classList.remove('hidden');
+            if (state.activeMerchantName) {
+                document.getElementById('student-merchant-detail').classList.remove('hidden');
+                renderMerchantDetailMenus();
+            } else {
+                document.getElementById('student-home').classList.remove('hidden');
+                renderStudentMenuList();
+            }
+            updateFloatingCart();
+        }
+
+        function renderCheckoutItems() {
+            const container = document.getElementById('checkout-items-list');
+            container.innerHTML = state.cart.map(item => `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                            <img src="${item.menu.image}" alt="${item.menu.name}" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">${item.menu.name}</p>
+                            <p class="text-[11px] text-emerald-700 font-semibold">${formatRupiah(item.menu.price)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-100 rounded-xl p-1">
+                        <button onclick="updateCartQty('${item.menu.id}', -1)" class="w-6 h-6 rounded-lg bg-white text-slate-700 font-bold text-xs shadow-2xs">-</button>
+                        <span class="text-xs font-extrabold text-slate-800 w-4 text-center">${item.qty}</span>
+                        <button onclick="updateCartQty('${item.menu.id}', 1)" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold text-xs shadow-2xs">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const subtotal = state.cart.reduce((sum, item) => sum + (item.menu.price * item.qty), 0);
+            const { normalFee, appliedFee } = calculateServiceFee(subtotal);
+            const total = subtotal + appliedFee;
+
+            document.getElementById('summary-subtotal').textContent = formatRupiah(subtotal);
+
+            const memberPill = document.getElementById('checkout-member-pill');
+            const serviceFeeEl = document.getElementById('summary-service-fee');
+
+            if (state.isSubscribed) {
+                memberPill.className = 'text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                memberPill.innerHTML = '<i class="fa-solid fa-crown mr-1"></i>KantinHemat Plus';
+                serviceFeeEl.innerHTML = `
+                    <span class="text-slate-400 line-through mr-1">${formatRupiah(normalFee)}</span>
+                    <span class="font-bold text-emerald-600">Rp0 (Gratis Member Plus)</span>
+                `;
+            } else {
+                memberPill.className = 'text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+                memberPill.textContent = 'Akun Reguler';
+                serviceFeeEl.innerHTML = `
+                    <span class="font-semibold text-slate-700">${formatRupiah(appliedFee)}</span>
+                `;
+            }
+
+            document.getElementById('summary-total').textContent = formatRupiah(total);
+        }
+
+        function appendNote(text) {
+            const input = document.getElementById('checkout-notes');
+            input.value = input.value ? `${input.value}, ${text}` : text;
+        }
+
+        function renderTimeSlots(isFlash) {
+            const slots = isFlash 
+                ? ['16.00 - 16.30 WIB', '16.30 - 17.00 WIB']
+                : ['11.00 - 11.30 WIB', '11.30 - 12.00 WIB', '12.00 - 12.30 WIB', '12.30 - 13.00 WIB', '13.00 - 13.30 WIB', '13.30 - 14.00 WIB', '14.00 - 14.30 WIB', '14.30 - 15.00 WIB', '15.00 - 15.30 WIB', '15.30 - 16.00 WIB'];
+
+            const container = document.getElementById('timeslot-options');
+            container.innerHTML = slots.map(slot => {
+                const active = state.selectedTimeSlot === slot;
+                return `
+                    <button type="button" onclick="selectTimeSlot('${slot}', ${isFlash})" class="py-2 px-2.5 rounded-xl text-[11px] font-bold border text-center transition ${
+                        active 
+                        ? 'bg-emerald-50 border-emerald-600 text-emerald-700 shadow-2xs' 
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-300'
+                    }">
+                        ${slot}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectTimeSlot(slot, isFlash) {
+            state.selectedTimeSlot = slot;
+            renderTimeSlots(isFlash);
+        }
+
+        function confirmQRISPayment() {
+            if (state.cart.length === 0) return;
+
+            const isFlash = state.cart[0].isFlashSale;
+            const targetMerchantName = state.cart[0].menu.merchant;
+            const subtotal = state.cart.reduce((sum, item) => sum + (item.menu.price * item.qty), 0);
+            const { appliedFee } = calculateServiceFee(subtotal);
+            const total = subtotal + appliedFee;
+            const notes = document.getElementById('checkout-notes').value.trim() || 'Tidak ada catatan khusus';
+
+            state.cart.forEach(cItem => {
+                cItem.menu.stock = Math.max(0, cItem.menu.stock - cItem.qty);
+            });
+
+            const newOrder = {
+                id: 'KH-2026-' + Math.floor(100 + Math.random() * 899),
+                pickupPin: Math.floor(1000 + Math.random() * 9000).toString(),
+                studentName: 'Nyoman Ayu Carmenita (Informatika)',
+                merchant: targetMerchantName,
+                location: state.cart[0].menu.location,
+                type: isFlash ? 'Flash Sale 50%' : 'Pre-Order',
+                items: state.cart.map(c => ({ name: c.menu.name, qty: c.qty, price: c.menu.price })),
+                notes: notes,
+                timeSlot: state.selectedTimeSlot,
+                total: total,
+                status: 'incoming',
+                timestamp: 'Baru saja'
+            };
+
+            state.orders.unshift(newOrder);
+
+            const targetMerchantObj = state.merchants.find(m => m.name === targetMerchantName);
+            if (targetMerchantObj) {
+                targetMerchantObj.revenue += subtotal;
+            }
+            state.currentMerchantAccount = targetMerchantName;
+
+            state.cart = [];
+            document.getElementById('checkout-notes').value = '';
+            document.getElementById('merchant-notif-dot').classList.remove('hidden');
+
+            state.activeMerchantName = null;
+            closeCheckout();
+            updateLiveOrderBanner();
+            showToast(`Pembayaran QRIS Berhasil! Pesanan masuk ke ${targetMerchantName}.`, 'success');
+        }
+
+        function updateLiveOrderBanner() {
+            const banner = document.getElementById('live-order-banner');
+            const badge = document.getElementById('active-order-badge');
+
+            const activeOrders = state.orders.filter(o => o.status !== 'completed');
+            const myLatestOrder = activeOrders[0];
+            
+            if (!myLatestOrder) {
+                banner.classList.add('hidden');
+                badge.classList.add('hidden');
+                return;
+            }
+
+            banner.classList.remove('hidden');
+            badge.classList.remove('hidden');
+            badge.textContent = activeOrders.length;
+
+            const statusEl = document.getElementById('live-banner-status');
+            const iconBg = document.getElementById('live-banner-icon-bg');
+            const icon = document.getElementById('live-banner-icon');
+            const slotEl = document.getElementById('live-banner-slot');
+            const descEl = document.getElementById('live-banner-desc');
+
+            slotEl.textContent = myLatestOrder.timeSlot;
+            descEl.textContent = myLatestOrder.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+
+            if (myLatestOrder.status === 'incoming') {
+                banner.className = 'mb-2.5 bg-white text-slate-800 p-2.5 rounded-xl shadow-sm cursor-pointer border-l-4 border-amber-500 flex items-center justify-between';
+                statusEl.textContent = 'Menunggu Mitra';
+                statusEl.className = 'text-[11px] font-extrabold text-amber-600 uppercase';
+                iconBg.className = 'w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0';
+                icon.className = 'fa-solid fa-clock text-sm';
+            } else if (myLatestOrder.status === 'preparing') {
+                banner.className = 'mb-2.5 bg-white text-slate-800 p-2.5 rounded-xl shadow-sm cursor-pointer border-l-4 border-sky-500 flex items-center justify-between';
+                statusEl.textContent = 'Sedang Disiapkan';
+                statusEl.className = 'text-[11px] font-extrabold text-sky-600 uppercase';
+                iconBg.className = 'w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center shrink-0';
+                icon.className = 'fa-solid fa-fire-burner text-sm';
+            } else if (myLatestOrder.status === 'ready') {
+                const pin = myLatestOrder.pickupPin || '4829';
+                banner.className = 'mb-2.5 bg-emerald-50 text-slate-800 p-2.5 rounded-xl shadow-md cursor-pointer border-l-4 border-emerald-600 flex items-center justify-between animate-badge';
+                statusEl.textContent = `SIAP DIAMBIL • Kode Pickup #${pin}`;
+                statusEl.className = 'text-[11px] font-extrabold text-emerald-700 uppercase';
+                iconBg.className = 'w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0';
+                icon.className = 'fa-solid fa-bag-shopping text-sm';
+            }
+        }
+
+        function openStudentOrdersModal() {
+            const modal = document.getElementById('student-orders-modal');
+            const list = document.getElementById('student-orders-list');
+
+            list.innerHTML = state.orders.map(order => {
+                let statusBadge = '';
+                let actionFooter = '';
+                if (order.status === 'incoming') {
+                    statusBadge = `<span class="bg-amber-100 text-amber-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">Menunggu Konfirmasi</span>`;
+                } else if (order.status === 'preparing') {
+                    statusBadge = `<span class="bg-sky-100 text-sky-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">Sedang Dimasak</span>`;
+                } else if (order.status === 'ready') {
+                    const sec = order.autoSeconds !== undefined ? order.autoSeconds : 15;
+                    const pin = order.pickupPin || '4829';
+                    statusBadge = `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full"><i class="fa-solid fa-bell mr-1"></i>Siap Diambil</span>`;
+                    actionFooter = `
+                        <div class="mt-2.5 bg-white border-2 border-dashed border-emerald-500 rounded-xl p-2.5 flex items-center justify-between">
+                            <div>
+                                <p class="text-[10px] font-bold text-slate-500 uppercase">Kode Ambil (Tunjukkan ke Mitra)</p>
+                                <p class="text-[10px] text-emerald-700 font-medium">Cocokkan Kode Pickup saat mengambil di gerai</p>
+                            </div>
+                            <span class="text-lg font-black tracking-widest text-emerald-700 bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200 font-mono">#${pin}</span>
+                        </div>
+                        <button onclick="completeOrder('${order.id}', false)" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Konfirmasi Sudah Diambil</span>
+                            <span id="countdown-${order.id}" class="bg-emerald-800/80 text-emerald-100 text-[10px] px-1.5 py-0.5 rounded-md font-mono">${sec}d</span>
+                        </button>
+                    `;
+                } else {
+                    statusBadge = `<span class="bg-slate-200 text-slate-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">Selesai Diambil</span>`;
+                }
+
+                return `
+                    <div class="bg-slate-50 border ${order.status === 'ready' ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200'} rounded-2xl p-3.5 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[11px] font-extrabold text-slate-700">${order.id}</span>
+                            ${statusBadge}
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">${order.merchant} <span class="text-[10px] font-normal text-slate-500">(${order.location})</span></p>
+                            <p class="text-[11px] text-slate-600 mt-0.5">${order.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</p>
+                            <p class="text-[10px] text-slate-500 italic mt-0.5">Catatan: "${order.notes}"</p>
+                        </div>
+                        <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-[11px]">
+                            <span class="font-semibold text-emerald-700"><i class="fa-regular fa-clock mr-1"></i>Slot: ${order.timeSlot}</span>
+                            <span class="font-extrabold text-slate-800">${formatRupiah(order.total)}</span>
+                        </div>
+                        ${actionFooter}
+                    </div>
+                `;
+            }).join('');
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeStudentOrdersModal() {
+            document.getElementById('student-orders-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // DASHBOARD MITRA KANTIN (PER GERAI TERPILIH)
+        // ==========================================
+        function renderMerchantDashboard() {
+            const merchantObj = getCurrentMerchantObj();
+            renderMerchantAccountSelector();
+
+            document.getElementById('merchant-revenue').textContent = formatRupiah(merchantObj.revenue);
+
+            const myOrders = state.orders.filter(o => o.merchant === merchantObj.name);
+            const activeOrdersCount = myOrders.filter(o => o.status !== 'completed' && o.status !== 'ready').length;
+            document.getElementById('merchant-order-count').textContent = activeOrdersCount;
+
+            const masterToggle = document.getElementById('toggle-flashsale-master');
+            if (masterToggle) {
+                masterToggle.checked = merchantObj.flashSaleActive;
+            }
+            updateFlashSaleStatusUI(merchantObj.flashSaleActive);
+
+            renderMerchantForecasts();
+            renderMerchantOrders();
+            renderMerchantFlashSaleList();
+        }
+
+        function renderMerchantForecasts() {
+            const container = document.getElementById('merchant-forecast-list');
+            if (!container) return;
+            const merchantObj = getCurrentMerchantObj();
+
+            container.innerHTML = merchantObj.forecasts.map(f => `
+                <div class="bg-white/5 border border-white/10 rounded-xl p-2.5 space-y-1.5">
+                    <p class="text-xs font-bold text-slate-100 leading-snug">${f.menu}</p>
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+                        <p class="text-[10px] text-slate-400">Puncak: <span class="text-amber-300 font-semibold">${f.peak}</span></p>
+                        <span class="text-[10px] font-extrabold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap">
+                            ${f.prep}
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderMerchantOrders() {
+            const container = document.getElementById('merchant-orders-list');
+            const merchantObj = getCurrentMerchantObj();
+            const myOrders = state.orders.filter(o => o.merchant === merchantObj.name);
+
+            if (myOrders.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-6 rounded-2xl border border-dashed border-slate-200 text-center">
+                        <p class="text-xs font-bold text-slate-600">Belum ada antrean pesanan untuk ${merchantObj.name}</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Pesanan mahasiswa ke gerai ini akan muncul otomatis di sini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = myOrders.map(order => {
+                let actionBtn = '';
+                if (order.status === 'incoming') {
+                    actionBtn = `
+                        <button onclick="updateOrderStatus('${order.id}', 'preparing')" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Terima Pesanan & Mulai Masak</span>
+                        </button>
+                    `;
+                } else if (order.status === 'preparing') {
+                    actionBtn = `
+                        <button onclick="updateOrderStatus('${order.id}', 'ready')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-bell"></i>
+                            <span>Tandai "Siap Diambil" (Kirim Notif)</span>
+                        </button>
+                    `;
+                } else if (order.status === 'ready') {
+                    actionBtn = `
+                        <div class="w-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs py-2 rounded-xl text-center">
+                            <i class="fa-solid fa-circle-check mr-1"></i>Notifikasi Terkirim • Menunggu Pick-Up
+                        </div>
+                    `;
+                } else {
+                    actionBtn = `
+                        <div class="w-full bg-slate-100 border border-slate-200 text-slate-600 font-bold text-xs py-2 rounded-xl text-center">
+                            Pesanan Selesai Diambil
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="bg-white p-3.5 rounded-2xl shadow-xs border ${order.status === 'incoming' ? 'border-amber-300' : 'border-slate-200'} space-y-2.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-xs font-extrabold text-slate-800">${order.id}</span>
+                                    <span class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300">Kode Pickup #${order.pickupPin || '4829'}</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${order.type.includes('Flash') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'}">${order.type}</span>
+                                </div>
+                                <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${order.studentName}</p>
+                            </div>
+                            <span class="bg-slate-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0 whitespace-nowrap">
+                                <i class="fa-regular fa-clock mr-1 text-emerald-400"></i>${order.timeSlot}
+                            </span>
+                        </div>
+
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-1">
+                            ${order.items.map(i => `
+                                <div class="flex justify-between text-xs font-bold text-slate-800">
+                                    <span>${i.qty}x ${i.name}</span>
+                                    <span>${formatRupiah(i.price * i.qty)}</span>
+                                </div>
+                            `).join('')}
+                            <p class="text-[11px] text-amber-700 font-medium pt-1 border-t border-slate-200/70">
+                                <i class="fa-solid fa-comment-dots mr-1"></i>Catatan: ${order.notes}
+                            </p>
+                        </div>
+
+                        ${actionBtn}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderProfileHistory() {
+            const container = document.getElementById('profile-history-list');
+            if (!container) return;
+
+            if (state.orderHistory.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-4 rounded-xl border border-dashed border-slate-200 text-center">
+                        <p class="text-xs font-semibold text-slate-500">Belum ada riwayat pesanan</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Pesanan yang sudah selesai diambil akan muncul di sini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.orderHistory.map(item => `
+                <div class="bg-white p-3 rounded-xl border border-slate-100 shadow-2xs flex justify-between items-center">
+                    <div class="min-w-0 pr-2">
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                            item.isFlash ? 'bg-orange-100 text-orange-700' : 'bg-emerald-100 text-emerald-700'
+                        }">${item.type}</span>
+                        <p class="text-xs font-bold text-slate-800 mt-1 truncate">${item.title}</p>
+                        <p class="text-[10px] text-slate-500">${item.merchantInfo}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-xs font-bold text-slate-800">${formatRupiah(item.finalPrice)}</p>
+                        <span class="text-[9px] text-emerald-600 font-semibold">Selesai</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // AUTO-COMPLETE TIMER & STATUS PESANAN
+        // ==========================================
+        let orderTimers = {};
+
+        function updateOrderStatus(orderId, newStatus) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order) return;
+
+            order.status = newStatus;
+            renderMerchantDashboard();
+            updateLiveOrderBanner();
+
+            if (newStatus === 'preparing') {
+                showToast(`Pesanan ${orderId} diterima & sedang disiapkan.`, 'info');
+            } else if (newStatus === 'ready') {
+                showToast(`Status "Siap Diambil" dikirim ke HP Mahasiswa!`, 'success');
+                startAutoCompleteTimer(orderId);
+            }
+        }
+
+        function startAutoCompleteTimer(orderId) {
+            if (orderTimers[orderId]) {
+                clearInterval(orderTimers[orderId]);
+            }
+
+            let secondsLeft = 15;
+            const order = state.orders.find(o => o.id === orderId);
+            if (order) order.autoSeconds = secondsLeft;
+
+            orderTimers[orderId] = setInterval(() => {
+                const currentOrder = state.orders.find(o => o.id === orderId);
+                
+                if (!currentOrder || currentOrder.status !== 'ready') {
+                    clearInterval(orderTimers[orderId]);
+                    delete orderTimers[orderId];
+                    return;
+                }
+
+                secondsLeft--;
+                currentOrder.autoSeconds = secondsLeft;
+
+                const countdownEl = document.getElementById(`countdown-${orderId}`);
+                if (countdownEl) {
+                    countdownEl.textContent = `${secondsLeft}d`;
+                }
+
+                if (secondsLeft <= 0) {
+                    clearInterval(orderTimers[orderId]);
+                    delete orderTimers[orderId];
+                    completeOrder(orderId, true);
+                }
+            }, 1000);
+        }
+
+        function completeOrder(orderId, isAuto = false) {
+            const order = state.orders.find(o => o.id === orderId);
+            if (!order || order.status === 'completed') return;
+
+            if (orderTimers[orderId]) {
+                clearInterval(orderTimers[orderId]);
+                delete orderTimers[orderId];
+            }
+
+            order.status = 'completed';
+
+            const isFlash = order.type.toLowerCase().includes('flash');
+            const itemTitles = order.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+
+            state.orderHistory.unshift({
+                type: isFlash ? 'FLASH SALE' : 'PRE-ORDER',
+                isFlash: isFlash,
+                title: itemTitles,
+                merchantInfo: `${order.merchant} • Baru saja`,
+                originalPrice: null,
+                finalPrice: order.total
+            });
+            
+            updateLiveOrderBanner();
+            renderMerchantDashboard();
+            renderProfileHistory();
+
+            const modal = document.getElementById('student-orders-modal');
+            if (modal && !modal.classList.contains('hidden')) {
+                openStudentOrdersModal();
+            }
+
+            if (isAuto) {
+                showToast(`Pesanan ${orderId} otomatis dikonfirmasi selesai setelah 15 detik.`, 'info');
+            } else {
+                showToast(`Terima kasih! Pesanan ${orderId} masuk ke Riwayat Pesanan.`, 'success');
+            }
+        }
+
+        function updateFlashSaleStatusUI(isActive) {
+            const statusPill = document.getElementById('flashsale-status-pill');
+            const merchantList = document.getElementById('merchant-flashsale-list');
+
+            if (isActive) {
+                statusPill.innerHTML = `
+                    <span class="text-slate-500">Status di Aplikasi Mahasiswa:</span>
+                    <span class="font-bold text-emerald-600"><i class="fa-solid fa-circle-check mr-1"></i>AKTIF & TAYANG</span>
+                `;
+                if (merchantList) merchantList.classList.remove('opacity-50');
+            } else {
+                statusPill.innerHTML = `
+                    <span class="text-slate-500">Status di Aplikasi Mahasiswa:</span>
+                    <span class="font-bold text-slate-400"><i class="fa-solid fa-circle-pause mr-1"></i>NONAKTIF</span>
+                `;
+                if (merchantList) merchantList.classList.add('opacity-50');
+            }
+        }
+
+        function toggleFlashSaleMode(isActive) {
+            const merchantObj = getCurrentMerchantObj();
+            merchantObj.flashSaleActive = isActive;
+            updateFlashSaleStatusUI(isActive);
+
+            if (isActive) {
+                showToast(`Etalase Flash Sale ${merchantObj.name} ditayangkan ke mahasiswa`, 'flash');
+            } else {
+                showToast(`Etalase Flash Sale ${merchantObj.name} disembunyikan dari mahasiswa.`, 'info');
+            }
+
+            renderStudentMenuList();
+            if (state.activeMerchantName) renderMerchantDetailMenus();
+        }
+
+        function calculateDiscountPreview() {
+            const originalPrice = parseFloat(document.getElementById('fs-input-price').value);
+            const discountedPrice = parseFloat(document.getElementById('fs-input-discount-price').value);
+            const badgeEl = document.getElementById('discount-preview-badge');
+            const boxEl = document.getElementById('discount-preview-box');
+
+            if (isNaN(originalPrice) || isNaN(discountedPrice) || originalPrice <= 0) {
+                badgeEl.textContent = 'Masukkan nominal valid';
+                badgeEl.className = 'font-bold text-slate-400';
+                return;
+            }
+
+            if (discountedPrice >= originalPrice) {
+                badgeEl.textContent = 'Harga diskon harus lebih murah!';
+                badgeEl.className = 'font-bold text-red-600';
+                boxEl.className = 'bg-red-50 border border-red-200 rounded-xl px-3 py-2 flex items-center justify-between text-[11px]';
+                return;
+            }
+
+            const savedAmount = originalPrice - discountedPrice;
+            const discountPercent = Math.round((savedAmount / originalPrice) * 100);
+
+            boxEl.className = 'bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between text-[11px]';
+            badgeEl.className = 'font-extrabold text-orange-600';
+            badgeEl.textContent = `Hemat ${discountPercent}% (${formatRupiah(savedAmount)})`;
+        }
+
+        function getMenuImageByName(menuName, fallbackMerchantImage) {
+            const keyword = menuName.toLowerCase();
+            const allMenus = [...state.preorderMenus, ...state.flashSaleMenus];
+
+            const exactOrPartialMatch = allMenus.find(m =>
+                m.name.toLowerCase().includes(keyword) || keyword.includes(m.name.toLowerCase())
+            );
+            if (exactOrPartialMatch && exactOrPartialMatch.image) {
+                return exactOrPartialMatch.image;
+            }
+
+            const keywordImageMap = [
+                { keys: ['geprek', 'ayam bakar', 'pecel', 'mendoan', 'bu siti'], image: 'Gambar/WarungBuSiti.jpeg' },
+                { keys: ['soto', 'kuah', 'sup', 'pak kumis'], image: 'Gambar/SotoPakKumis.jpeg' },
+                { keys: ['teriyaki', 'bowl', 'rames', 'orek', 'telur', 'dapur mahasiswa'], image: 'Gambar/DapurMahasiswa.jpeg' },
+                { keys: ['salad', 'dada ayam', 'gado', 'lontong', 'sehat'], image: 'Gambar/PojokSehatFEB.webp' },
+                { keys: ['mie', 'bakso', 'pangsit', 'mas joko'], image: 'Gambar/MieAyamMasJoko.jpeg' }
+            ];
+
+            for (const entry of keywordImageMap) {
+                if (entry.keys.some(k => keyword.includes(k))) {
+                    return entry.image;
+                }
+            }
+
+            return fallbackMerchantImage;
+        }
+
+        function addSurplusMenu() {
+            const nameInput = document.getElementById('fs-input-name');
+            const priceInput = document.getElementById('fs-input-price');
+            const discountPriceInput = document.getElementById('fs-input-discount-price');
+            const stockInput = document.getElementById('fs-input-stock');
+
+            const name = nameInput.value.trim();
+            const originalPrice = parseInt(priceInput.value, 10);
+            const discountedPrice = parseInt(discountPriceInput.value, 10);
+            const stock = parseInt(stockInput.value, 10);
+
+            if (!name || isNaN(originalPrice) || isNaN(discountedPrice) || isNaN(stock) || stock < 1) {
+                showToast('Mohon lengkapi nama menu, harga normal, harga diskon, dan stok.', 'info');
+                return;
+            }
+
+            if (discountedPrice >= originalPrice || discountedPrice <= 0) {
+                showToast('Harga diskon harus lebih rendah dari harga normal!', 'info');
+                return;
+            }
+
+            const merchantObj = getCurrentMerchantObj();
+            const discountPercent = Math.round(((originalPrice - discountedPrice) / originalPrice) * 100);
+            const matchedImage = getMenuImageByName(name, merchantObj.image);
+
+            state.flashSaleMenus.unshift({
+                id: 'fs-' + Date.now(),
+                name: name,
+                merchant: merchantObj.name,
+                location: merchantObj.location,
+                distance: merchantObj.distance,
+                prepTime: 'Langsung Ambil',
+                originalPrice: originalPrice,
+                discountPercent: discountPercent,
+                price: discountedPrice,
+                stock: stock,
+                image: matchedImage,
+                safeUntil: '18.00 WIB'
+            });
+
+            nameInput.value = '';
+            priceInput.value = '';
+            discountPriceInput.value = '';
+            stockInput.value = '';
+            document.getElementById('discount-preview-badge').textContent = '';
+
+            renderMerchantFlashSaleList();
+            renderStudentMenuList();
+            if (state.activeMerchantName) renderMerchantDetailMenus();
+            showToast(`"${name}" (-${discountPercent}%) tayang di ${merchantObj.name}!`, 'flash');
+        }
+
+        function renderMerchantFlashSaleList() {
+            const container = document.getElementById('merchant-flashsale-list');
+            const merchantObj = getCurrentMerchantObj();
+            const myItems = state.flashSaleMenus.filter(m => m.merchant === merchantObj.name);
+
+            if (myItems.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-4 rounded-xl border border-dashed border-slate-200 text-center">
+                        <p class="text-xs font-semibold text-slate-500">Belum ada menu Flash Sale di ${merchantObj.name}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">Tambahkan stok surplus makanan melalui form di atas.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = myItems.map(item => `
+                <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-11 h-11 rounded-xl overflow-hidden bg-amber-50 border border-amber-100 shrink-0">
+                            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">${item.name}</p>
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <span class="text-slate-400 line-through">${formatRupiah(item.originalPrice)}</span>
+                                <span class="font-extrabold text-orange-600">${formatRupiah(item.price)} (-${item.discountPercent}%)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap">
+                        Stok: ${item.stock}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function renderStudentHome() {
+            renderLocationFilters();
+            renderStudentMenuList();
+            updateFloatingCart();
+            updateLiveOrderBanner();
+        }
+
+        window.onload = function() {
+            renderStudentHome();
+            renderMerchantDashboard();
+            updateSubscriptionCardUI();
+            renderProfileHistory();
+        };
+    </script>
+</body>
+</html>
